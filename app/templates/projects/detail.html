@@ -1,0 +1,320 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ project.name }} | Task Management{% endblock %}
+
+{% block content %}
+<div class="project-detail-page">
+
+    <div class="page-header project-detail-header">
+        <div>
+            <a href="/projects/" class="back-link">&larr; Все проекты</a>
+            <h1>{{ project.name }}</h1>
+            <p>{{ project.description or "Описание отсутствует." }}</p>
+        </div>
+        {% if current_membership.role.value == "OWNER" %}
+    <a
+        href="/projects/{{ project.id }}/settings"
+        class="button button-secondary project-settings-link"
+    >
+        Настройки проекта
+    </a>
+    <a
+    href="/projects/{{ project.id }}/analytics"
+    class="button button-secondary"
+>
+    Аналитика
+</a>
+{% endif %}
+        <span class="role-badge
+            {% if current_membership.role.value == 'OWNER' %}
+                role-owner
+            {% else %}
+                role-member
+            {% endif %}">
+            {% if current_membership.role.value == "OWNER" %}
+                Владелец
+            {% else %}
+                Участник
+            {% endif %}
+        </span>
+    </div>
+
+    <section class="project-stats">
+        <article class="stat-card">
+            <span class="stat-label">Всего задач</span>
+            <strong class="stat-value">{{ total_tasks }}</strong>
+        </article>
+
+        <article class="stat-card">
+            <span class="stat-label">К выполнению</span>
+            <strong class="stat-value">{{ todo_tasks }}</strong>
+        </article>
+
+        <article class="stat-card">
+            <span class="stat-label">В работе</span>
+            <strong class="stat-value">{{ in_progress_tasks }}</strong>
+        </article>
+
+        <article class="stat-card">
+            <span class="stat-label">Выполнено</span>
+            <strong class="stat-value">{{ completed_tasks }}</strong>
+        </article>
+
+        <article class="stat-card stat-card-overdue">
+            <span class="stat-label">Просрочено</span>
+            <strong class="stat-value">{{ overdue_tasks }}</strong>
+        </article>
+    </section>
+
+    <section class="project-content-layout">
+
+
+<div class="section-heading">
+    <div>
+        <h2>Задачи</h2>
+        <p>Все задачи текущего проекта</p>
+    </div>
+
+    <button
+        type="button"
+        class="button button-primary"
+        onclick="document.getElementById('create-task-form').classList.toggle('hidden')"
+    >
+        + Создать задачу
+    </button>
+</div>
+
+<div id="create-task-form" class="create-task-form hidden">
+    <h3>Создание задачи</h3>
+
+    <form
+        action="/projects/{{ project.id }}/tasks"
+        method="post"
+        class="task-form"
+    >
+        <div class="form-group">
+            <label for="task-title">Название</label>
+            <input
+                type="text"
+                id="task-title"
+                name="title"
+                maxlength="200"
+                placeholder="Название задачи"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="task-description">Описание</label>
+            <textarea
+                id="task-description"
+                name="description"
+                rows="4"
+                placeholder="Описание задачи"
+            ></textarea>
+        </div>
+
+        <div class="task-form-row">
+            <div class="form-group">
+                <label for="task-priority">Приоритет</label>
+                <select id="task-priority" name="priority">
+                    <option value="LOW">Низкий</option>
+                    <option value="MEDIUM" selected>Средний</option>
+                    <option value="HIGH">Высокий</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="task-assignee">Исполнитель</label>
+                <select id="task-assignee" name="assignee_id">
+                    <option value="">Не назначен</option>
+                    {% for member in members %}
+                        <option value="{{ member.user.id }}">
+                            {{ member.user.first_name }} {{ member.user.last_name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="task-due-date">Срок выполнения</label>
+            <input
+                type="datetime-local"
+                id="task-due-date"
+                name="due_date"
+            >
+        </div>
+
+        <div class="task-form-actions">
+            <button type="submit" class="button button-primary">
+                Создать задачу
+            </button>
+
+            <button
+                type="button"
+                class="button button-secondary"
+                onclick="document.getElementById('create-task-form').classList.add('hidden')"
+            >
+                Отмена
+            </button>
+        </div>
+    </form>
+</div>
+
+
+            {% if tasks %}
+                <div class="tasks-list">
+
+                    {% for task in tasks %}
+                        <article class="task-card">
+
+                            <div class="task-card-main">
+                                <div class="task-card-title-row">
+                                    <h3>
+    <a href="/projects/{{ project.id }}/tasks/{{ task.id }}">
+        {{ task.title }}
+    </a>
+</h3>
+
+                                    <span class="task-status status-{{ task.status.value|lower }}">
+                                        {% if task.status.value == "TODO" %}
+                                            К выполнению
+                                        {% elif task.status.value == "IN_PROGRESS" %}
+                                            В работе
+                                        {% else %}
+                                            Выполнено
+                                        {% endif %}
+                                    </span>
+                                </div>
+
+                                {% if task.description %}
+                                    <p class="task-description">
+                                        {{ task.description }}
+                                    </p>
+                                {% endif %}
+
+                                <div class="task-meta">
+                                    <span class="task-priority priority-{{ task.priority.value|lower }}">
+                                        {% if task.priority.value == "LOW" %}
+                                            Низкий приоритет
+                                        {% elif task.priority.value == "MEDIUM" %}
+                                            Средний приоритет
+                                        {% else %}
+                                            Высокий приоритет
+                                        {% endif %}
+                                    </span>
+
+                                    {% if task.assignee %}
+                                        <span class="task-assignee">
+                                            Исполнитель:
+                                            {{ task.assignee.first_name }}
+                                            {{ task.assignee.last_name }}
+                                        </span>
+                                    {% else %}
+                                        <span class="task-assignee">
+                                            Не назначена
+                                        </span>
+                                    {% endif %}
+                                </div>
+
+                                <div class="task-footer">
+                                    <span>
+                                        Создатель:
+                                        {{ task.creator.first_name }}
+                                        {{ task.creator.last_name }}
+                                    </span>
+
+                                    {% if task.due_date %}
+                                        <span class="task-deadline
+                                            {% if task.due_date < now and task.status.value != 'DONE' %}
+                                                deadline-overdue
+                                            {% endif %}">
+                                            Срок:
+                                            {{ task.due_date.strftime("%d.%m.%Y %H:%M") }}
+                                        </span>
+                                    {% else %}
+                                        <span>Без срока</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                        </article>
+                    {% endfor %}
+
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <h2>Задач пока нет</h2>
+                    <p>В этом проекте ещё не создано ни одной задачи.</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <aside class="project-members-section">
+            <div class="section-heading">
+                <div>
+                    <h2>Участники</h2>
+                    <p>{{ members|length }} участников</p>
+                </div>
+            </div>
+
+            <div class="members-list">
+                {% for membership in members %}
+                    <article class="member-card">
+                        <div class="member-avatar">
+                            {{ membership.user.first_name[:1]|upper }}
+                        </div>
+
+                        <div class="member-info">
+                            <strong>
+                                {{ membership.user.first_name }}
+                                {{ membership.user.last_name }}
+                            </strong>
+
+                            <span class="member-email">
+                                {{ membership.user.email }}
+                            </span>
+
+                            <span class="member-role">
+                                {% if membership.role.value == "OWNER" %}
+                                    Владелец проекта
+                                {% else %}
+                                    Участник
+                                {% endif %}
+                            </span>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        </aside>
+
+    </section>
+
+    <section class="project-information">
+        <h2>Информация о проекте</h2>
+
+        <div class="project-information-grid">
+            <div>
+                <span class="information-label">Дата создания</span>
+                <strong>{{ project.created_at.strftime("%d.%m.%Y %H:%M") }}</strong>
+            </div>
+
+            <div>
+                <span class="information-label">Последнее обновление</span>
+                <strong>{{ project.updated_at.strftime("%d.%m.%Y %H:%M") }}</strong>
+            </div>
+
+            <div>
+                <span class="information-label">Владелец</span>
+                <strong>
+                    {{ project.owner.first_name }}
+                    {{ project.owner.last_name }}
+                </strong>
+            </div>
+        </div>
+    </section>
+
+</div>
+{% endblock %}
