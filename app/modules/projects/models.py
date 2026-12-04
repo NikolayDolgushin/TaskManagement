@@ -1,6 +1,7 @@
 import enum
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     DateTime,
@@ -15,6 +16,10 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+
+if TYPE_CHECKING:
+    from app.modules.tasks.models import Task
+    from app.modules.users.models import User
 
 
 class ProjectRole(enum.StrEnum):
@@ -70,10 +75,10 @@ class Project(Base):
         cascade="all, delete-orphan",
     )
 
-    # tasks: Mapped[list["Task"]] = relationship(
-    #     back_populates="project",
-    #     cascade="all, delete-orphan",
-    # )
+    tasks: Mapped[list["Task"]] = relationship(
+        back_populates="project",
+        cascade="all, delete-orphan",
+    )
 
 
 class ProjectMember(Base):

@@ -1,13 +1,17 @@
 import enum
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, DateTime, Enum, String, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
-from app.modules.projects.models import Project, ProjectMember
+
+if TYPE_CHECKING:
+    from app.modules.projects.models import Project, ProjectMember
+    from app.modules.tasks.models import Task
 
 
 class GlobalRole(enum.StrEnum):
@@ -80,4 +84,13 @@ class User(Base):
     project_memberships: Mapped[list["ProjectMember"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
+    )
+    created_tasks: Mapped[list["Task"]] = relationship(
+        back_populates="creator",
+        foreign_keys="Task.creator_id",
+    )
+
+    assigned_tasks: Mapped[list["Task"]] = relationship(
+        back_populates="assignee",
+        foreign_keys="Task.assignee_id",
     )

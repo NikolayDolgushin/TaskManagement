@@ -1,12 +1,13 @@
+import math
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
-from app.models.user import User
 from app.modules.projects.models import Project, ProjectMember, ProjectRole
 from app.modules.projects.schemas import ProjectCreate, ProjectUpdate
-from sqlalchemy.orm import selectinload
+from app.modules.users.models import User
 
 
 async def create_project(
@@ -40,17 +41,60 @@ async def create_project(
 async def get_user_projects(
     db: AsyncSession,
     user_id: uuid.UUID,
-) -> list[Project]:
-    stmt = (
-        select(Project)
-        .join(ProjectMember, ProjectMember.project_id == Project.id)
-        .where(ProjectMember.user_id == user_id)
-        .order_by(Project.created_at.desc())
+    page: int,
+    per_page: int,
+    sort_by: str = "created_at",
+    order: str = "desc",
+):
+    filters = [
+        ProjectMember.user_id == user_id,
+    ]
+
+    count_query = (
+        select(func.count())
+        .select_from(Project)
+        .join(ProjectMember, Project.id == ProjectMember.project_id)
+        .where(*filters)
     )
 
-    result = await db.scalars(stmt)
+    total = await db.scalar(count_query) or 0
 
-    return list(result.all())
+    sort_expression = getattr(Project, sort_by)
+
+    if order == "asc":
+        sort_expression = sort_expression.asc()
+    else:
+        sort_expression = sort_expression.desc()
+
+    query = (
+        select(Project)
+        .join(ProjectMember, Project.id == ProjectMember.project_id)
+        .where(*filters)
+        .order_by(sort_expression, Project.id.asc())
+        .limit(per_page)
+        .offset((page - 1) * per_page)
+    )
+
+    result = await db.execute(query)
+    items = list(result.scalars().all())
+
+    return {
+        "items": items,
+        "total": total,
+        "page": page,
+        "per_page": per_page,
+        "pages": math.ceil(total / per_page) if total else 0,
+    }
+
+
+def get_member_sort_expression(sort_by: str):
+    if sort_by == "role":
+        return case(
+            (ProjectMember.role == ProjectRole.OWNER, 1),
+            (ProjectMember.role == ProjectRole.MEMBER, 2),
+        )
+
+    return ProjectMember.joined_at
 
 
 async def get_project(
@@ -97,17 +141,49 @@ async def delete_project(
 async def get_project_members(
     db: AsyncSession,
     project_id: uuid.UUID,
-) -> list[ProjectMember]:
-    stmt = (
+    page: int,
+    per_page: int,
+    role: ProjectRole | None = None,
+    sort_by: str = "joined_at",
+    order: str = "asc",
+):
+    filters = [
+        ProjectMember.project_id == project_id,
+    ]
+
+    if role is not None:
+        filters.append(ProjectMember.role == role)
+
+    count_query = select(func.count()).select_from(ProjectMember).where(*filters)
+
+    total = await db.scalar(count_query) or 0
+
+    sort_expression = get_member_sort_expression(sort_by)
+
+    if order == "asc":
+        sort_expression = sort_expression.asc()
+    else:
+        sort_expression = sort_expression.desc()
+
+    query = (
         select(ProjectMember)
         .options(selectinload(ProjectMember.user))
-        .where(ProjectMember.project_id == project_id)
-        .order_by(ProjectMember.joined_at.asc())
+        .where(*filters)
+        .order_by(sort_expression, ProjectMember.id.asc())
+        .limit(per_page)
+        .offset((page - 1) * per_page)
     )
 
-    result = await db.scalars(stmt)
+    result = await db.execute(query)
+    items = list(result.scalars().all())
 
-    return list(result.all())
+    return {
+        "items": items,
+        "total": total,
+        "page": page,
+        "per_page": per_page,
+        "pages": math.ceil(total / per_page) if total else 0,
+    }
 
 
 async def get_project_member(

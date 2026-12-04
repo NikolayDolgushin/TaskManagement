@@ -1,23 +1,32 @@
 import uuid
+from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
+from app.common.pagination import PaginatedResponse
 from app.db.session import get_db
-from app.models.user import User
+from app.modules.projects.models import ProjectRole
 from app.modules.projects.schemas import (
     ProjectCreate,
+    ProjectMemberAdd,
+    ProjectMemberRead,
     ProjectRead,
-    ProjectUpdate, ProjectMemberRead, ProjectMemberAdd,
+    ProjectUpdate,
 )
 from app.modules.projects.service import (
+    add_project_member,
     create_project,
     delete_project,
     get_project,
+    get_project_member,
+    get_project_members,
     get_user_projects,
-    update_project, get_project_members, get_project_member, remove_project_member, add_project_member,
+    remove_project_member,
+    update_project,
 )
+from app.modules.users.models import User
 
 router = APIRouter(
     prefix="/projects",
@@ -41,14 +50,24 @@ async def create_project_endpoint(
 
 @router.get(
     "/",
-    response_model=list[ProjectRead],
+    response_model=PaginatedResponse[ProjectRead],
 )
-async def get_projects_endpoint(
+async def read_projects(
+    page: int = Query(1, ge=1),
+    per_page: int = Query(20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    sort_by: Literal["created_at", "name"] = Query(default="created_at"),
+    order: Literal["asc", "desc"] = Query(default="desc"),
 ):
-    projects = await get_user_projects(db, current_user.id)
-    return projects
+    return await get_user_projects(
+        db,
+        current_user.id,
+        page,
+        per_page,
+        sort_by,
+        order,
+    )
 
 
 @router.get(
@@ -131,36 +150,43 @@ async def delete_project_endpoint(
 
     await delete_project(db, project)
 
+
 @router.get(
     "/{project_id}/members",
-    response_model=list[ProjectMemberRead],
+    response_model=PaginatedResponse[ProjectMemberRead],
 )
-async def get_project_members_endpoint(
+async def read_project_members(
     project_id: uuid.UUID,
+    page: int = Query(1, ge=1),
+    per_page: int = Query(20, ge=1, le=100),
+    role: ProjectRole | None = Query(default=None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    sort_by: Literal["joined_at", "role"] = Query(default="joined_at"),
+    order: Literal["asc", "desc"] = Query(default="asc"),
 ):
-    project = await get_project(db, project_id, current_user.id)
+    membership = await get_project_member(
+        db,
+        project_id,
+        current_user.id,
+    )
 
-    if project is None:
+    if membership is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Проект не найден",
         )
 
-    members = await get_project_members(db, project_id)
+    return await get_project_members(
+        db,
+        project_id,
+        page,
+        per_page,
+        role,
+        sort_by,
+        order,
+    )
 
-    return [
-        ProjectMemberRead(
-            user_id=member.user.id,
-            first_name=member.user.first_name,
-            last_name=member.user.last_name,
-            email=member.user.email,
-            role=member.role.value,
-            joined_at=member.joined_at,
-        )
-        for member in members
-    ]
 
 @router.get(
     "/{project_id}/members/{user_id}",
@@ -200,6 +226,7 @@ async def get_project_member_endpoint(
         role=membership.role.value,
         joined_at=membership.joined_at,
     )
+
 
 @router.post(
     "/{project_id}/members",
@@ -253,7 +280,9 @@ async def add_project_member_endpoint(
         email=membership.user.email,
         role=membership.role.value,
         joined_at=membership.joined_at,
+        project_id=project_id,
     )
+
 
 @router.delete(
     "/{project_id}/members/{user_id}",
