@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}Пользователь | Task Management{% endblock %}
+
+{% block content %}
+<div class="user-detail-page">
+
+    <div class="page-header">
+        <a href="/users" class="back-link">
+            &larr; К списку пользователей
+        </a>
+        <h1>Профиль пользователя</h1>
+        <p>Просмотр информации и управление аккаунтом.</p>
+    </div>
+
+    {% if error %}
+        <div class="alert alert-error">{{ error }}</div>
+    {% endif %}
+
+    {% if success %}
+        <div class="alert alert-success">{{ success }}</div>
+    {% endif %}
+
+    <section class="settings-card">
+        <div class="user-detail-header">
+            <div class="member-avatar user-detail-avatar">
+                {{ (user.first_name or user.email)[:1]|upper }}
+            </div>
+
+            <div>
+                <h2>{{ user.first_name }} {{ user.last_name }}</h2>
+                <p class="member-email">{{ user.email }}</p>
+            </div>
+        </div>
+
+        <div class="profile-info">
+            <div class="form-group">
+                <label>ID пользователя</label>
+                <input type="text" value="{{ user.id }}" disabled>
+            </div>
+
+            <div class="form-group">
+                <label>Email</label>
+                <input type="text" value="{{ user.email }}" disabled>
+            </div>
+
+            <div class="form-group">
+                <label>Дата регистрации</label>
+                <input
+                    type="text"
+                    value="{{ user.created_at.strftime('%d.%m.%Y %H:%M') }}"
+                    disabled
+                >
+            </div>
+
+            <div class="form-group">
+                <label>Последнее обновление</label>
+                <input
+                    type="text"
+                    value="{{ user.updated_at.strftime('%d.%m.%Y %H:%M') }}"
+                    disabled
+                >
+            </div>
+        </div>
+    </section>
+
+    <section class="settings-card">
+        <h2>Роль пользователя</h2>
+        <p class="settings-description">
+            Глобальная роль определяет доступ к административным возможностям системы.
+        </p>
+
+        {% if is_self %}
+            <p class="settings-description">
+                Нельзя изменить собственную роль администратора.
+            </p>
+        {% else %}
+            <form
+                action="/users/{{ user.id }}/role"
+                method="post"
+                class="settings-form"
+            >
+                <div class="form-group">
+                    <label for="user-role">Роль</label>
+                    <select id="user-role" name="role">
+                        <option
+                            value="USER"
+                            {% if user.role.value == "USER" %}selected{% endif %}
+                        >
+                            Пользователь
+                        </option>
+                        <option
+                            value="ADMIN"
+                            {% if user.role.value == "ADMIN" %}selected{% endif %}
+                        >
+                            Администратор
+                        </option>
+                    </select>
+                </div>
+
+                <button type="submit" class="button button-primary">
+                    Сохранить роль
+                </button>
+            </form>
+        {% endif %}
+    </section>
+
+    <section class="settings-card settings-danger-zone">
+        <h2>Статус аккаунта</h2>
+
+        <p>
+            Текущий статус:
+            <strong>
+                {% if user.is_active %}
+                    Активен
+                {% else %}
+                    Заблокирован
+                {% endif %}
+            </strong>
+        </p>
+
+        {% if is_self %}
+            <p class="settings-description">
+                Нельзя заблокировать собственный аккаунт.
+            </p>
+        {% else %}
+            <form
+                action="/users/{{ user.id }}/status"
+                method="post"
+                onsubmit="return confirm('Изменить статус аккаунта пользователя?')"
+            >
+                <input
+                    type="hidden"
+                    name="is_active"
+                    value="{{ 'false' if user.is_active else 'true' }}"
+                >
+
+                {% if user.is_active %}
+                    <button type="submit" class="button button-danger">
+                        Заблокировать аккаунт
+                    </button>
+                {% else %}
+                    <button type="submit" class="button button-primary">
+                        Разблокировать аккаунт
+                    </button>
+                {% endif %}
+            </form>
+        {% endif %}
+    </section>
+
+</div>
+{% endblock %}

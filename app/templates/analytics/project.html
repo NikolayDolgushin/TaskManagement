@@ -1,0 +1,261 @@
+
+{% extends "base.html" %}
+
+{% block title %}Аналитика — {{ project.name }} | Task Management{% endblock %}
+
+{% block content %}
+<div class="analytics-page">
+
+    <div class="page-header">
+        <a href="/projects/{{ project.id }}" class="back-link">
+            &larr; Вернуться к проекту
+        </a>
+        <h1>Аналитика проекта</h1>
+        <p>{{ project.name }}</p>
+    </div>
+
+    <!-- Общие показатели -->
+    <section class="analytics-section">
+        <div class="analytics-section-heading">
+            <h2>Общая статистика</h2>
+            <p>Текущее состояние проекта</p>
+        </div>
+
+        <div class="analytics-stats-grid">
+            <article class="analytics-stat-card">
+                <span>Всего задач</span>
+                <strong>{{ overview.total_tasks }}</strong>
+            </article>
+
+            <article class="analytics-stat-card">
+                <span>Выполнено</span>
+                <strong class="analytics-success">
+                    {{ overview.completed_tasks }}
+                </strong>
+            </article>
+
+            <article class="analytics-stat-card">
+                <span>В работе</span>
+                <strong class="analytics-primary">
+                    {{ overview.in_progress_tasks }}
+                </strong>
+            </article>
+
+            <article class="analytics-stat-card">
+                <span>К выполнению</span>
+                <strong>{{ overview.todo_tasks }}</strong>
+            </article>
+
+            <article class="analytics-stat-card">
+                <span>Просрочено</span>
+                <strong class="analytics-danger">
+                    {{ overview.overdue_tasks }}
+                </strong>
+            </article>
+
+            <article class="analytics-stat-card">
+                <span>Без исполнителя</span>
+                <strong>{{ overview.unassigned_tasks }}</strong>
+            </article>
+
+            <article class="analytics-stat-card">
+                <span>Высокий приоритет</span>
+                <strong class="analytics-warning">
+                    {{ overview.high_priority_tasks }}
+                </strong>
+            </article>
+
+            <article class="analytics-stat-card">
+                <span>Выполнение проекта</span>
+                <strong class="analytics-primary">
+                    {{ overview.completion_rate }}%
+                </strong>
+            </article>
+        </div>
+
+        <div class="analytics-progress-card">
+            <div class="analytics-progress-heading">
+                <strong>Общий прогресс</strong>
+                <span>{{ overview.completion_rate }}%</span>
+            </div>
+
+            <div class="analytics-progress-track">
+                <div
+                    class="analytics-progress-fill"
+                    style="width: {{ overview.completion_rate }}%"
+                ></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Статистика задач -->
+    <section class="analytics-section">
+        <div class="analytics-section-heading">
+            <h2>Статистика задач</h2>
+            <p>Распределение по статусам и приоритетам</p>
+        </div>
+
+        <div class="analytics-charts-grid">
+
+            <article class="analytics-card">
+                <h3>Статусы задач</h3>
+
+                {% set statuses = [
+                    ("К выполнению", tasks.statuses.todo, "bar-todo"),
+                    ("В работе", tasks.statuses.in_progress, "bar-progress"),
+                    ("Выполнено", tasks.statuses.done, "bar-done")
+                ] %}
+
+                <div class="analytics-bars">
+                    {% for label, value, color in statuses %}
+                        <div class="analytics-bar-item">
+                            <div class="analytics-bar-label">
+                                <span>{{ label }}</span>
+                                <strong>{{ value }}</strong>
+                            </div>
+                            <div class="analytics-bar-track">
+                                <div
+                                    class="analytics-bar-fill {{ color }}"
+                                    style="width: {{ (value / tasks.total_tasks * 100) if tasks.total_tasks else 0 }}%"
+                                ></div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </article>
+
+            <article class="analytics-card">
+                <h3>Приоритеты задач</h3>
+
+                {% set priorities = [
+                    ("Низкий", tasks.priorities.low, "bar-low"),
+                    ("Средний", tasks.priorities.medium, "bar-medium"),
+                    ("Высокий", tasks.priorities.high, "bar-high")
+                ] %}
+
+                <div class="analytics-bars">
+                    {% for label, value, color in priorities %}
+                        <div class="analytics-bar-item">
+                            <div class="analytics-bar-label">
+                                <span>{{ label }}</span>
+                                <strong>{{ value }}</strong>
+                            </div>
+                            <div class="analytics-bar-track">
+                                <div
+                                    class="analytics-bar-fill {{ color }}"
+                                    style="width: {{ (value / tasks.total_tasks * 100) if tasks.total_tasks else 0 }}%"
+                                ></div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </article>
+
+        </div>
+    </section>
+
+    <!-- Сроки -->
+    <section class="analytics-section">
+        <div class="analytics-section-heading">
+            <h2>Сроки выполнения</h2>
+            <p>Распределение задач по дедлайнам</p>
+        </div>
+
+        <div class="analytics-deadlines-grid">
+            <article class="deadline-card deadline-card-danger">
+                <span>Просрочено</span>
+                <strong>{{ deadlines.overdue }}</strong>
+            </article>
+
+            <article class="deadline-card deadline-card-warning">
+                <span>На сегодня</span>
+                <strong>{{ deadlines.due_today }}</strong>
+            </article>
+
+            <article class="deadline-card deadline-card-primary">
+                <span>На этой неделе</span>
+                <strong>{{ deadlines.due_this_week }}</strong>
+            </article>
+
+            <article class="deadline-card">
+                <span>Позже</span>
+                <strong>{{ deadlines.due_later }}</strong>
+            </article>
+
+            <article class="deadline-card">
+                <span>Без дедлайна</span>
+                <strong>{{ deadlines.no_deadline }}</strong>
+            </article>
+
+            <article class="deadline-card deadline-card-success">
+                <span>Завершено</span>
+                <strong>{{ deadlines.completed }}</strong>
+            </article>
+        </div>
+    </section>
+
+    <!-- Участники -->
+    <section class="analytics-section">
+        <div class="analytics-section-heading">
+            <h2>Активность участников</h2>
+            <p>Количество задач, назначенных каждому участнику</p>
+        </div>
+
+        {% if members %}
+            <div class="analytics-table-wrapper">
+                <table class="analytics-table">
+                    <thead>
+                        <tr>
+                            <th>Участник</th>
+                            <th>Роль</th>
+                            <th>Всего задач</th>
+                            <th>К выполнению</th>
+                            <th>В работе</th>
+                            <th>Выполнено</th>
+                            <th>Просрочено</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for member in members %}
+                            <tr>
+                                <td>
+                                    <strong>
+                                        {{ member.first_name }}
+                                        {{ member.last_name }}
+                                    </strong>
+                                </td>
+                                <td>
+                                    {% if member.role == "OWNER" %}
+                                        <span class="analytics-role-owner">
+                                            Владелец
+                                        </span>
+                                    {% else %}
+                                        <span class="analytics-role-member">
+                                            Участник
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ member.total_tasks }}</td>
+                                <td>{{ member.todo_tasks }}</td>
+                                <td>{{ member.in_progress_tasks }}</td>
+                                <td class="analytics-success">
+                                    {{ member.completed_tasks }}
+                                </td>
+                                <td class="analytics-danger">
+                                    {{ member.overdue_tasks }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <h2>Нет участников</h2>
+                <p>В проекте пока нет участников для отображения статистики.</p>
+            </div>
+        {% endif %}
+    </section>
+
+</div>
+{% endblock %}

@@ -1,0 +1,103 @@
+
+{% extends "base.html" %}
+
+{% block title %}Мои проекты | Task Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Мои проекты</h1>
+        <p>Рабочие пространства, в которых вы принимаете участие.</p>
+    </div>
+</div>
+
+{% if error %}
+    <div class="alert alert-error">{{ error }}</div>
+{% endif %}
+
+<section class="projects-layout">
+    <div class="projects-main">
+        {% if projects %}
+            <div class="projects-grid">
+                {% for item in projects %}
+                    <article class="project-card">
+                        <div class="project-card-header">
+                            <h2>{{ item.project.name }}</h2>
+
+                            {% if item.role.value == "OWNER" %}
+                                <span class="role-badge role-owner">Владелец</span>
+                            {% else %}
+                                <span class="role-badge role-member">Участник</span>
+                            {% endif %}
+                        </div>
+
+                        <p class="project-description">
+                            {{ item.project.description or "Описание отсутствует." }}
+                        </p>
+
+                        <div class="project-card-meta">
+                            <span>
+                                <strong>{{ item.task_count }}</strong>
+                                задач
+                            </span>
+
+                            <span>
+                                Создан:
+                                {{ item.project.created_at.strftime("%d.%m.%Y") }}
+                            </span>
+                        </div>
+
+                        <a
+                            href="/projects/{{ item.project.id }}"
+                            class="button button-primary project-link"
+                        >
+                            Открыть проект
+                        </a>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <h2>Пока нет проектов</h2>
+                <p>
+                    Создайте первый проект или дождитесь,
+                    пока вас добавят в существующий.
+                </p>
+            </div>
+        {% endif %}
+    </div>
+
+    <aside class="create-project-card">
+        <h2>Новый проект</h2>
+        <p>Создайте рабочее пространство для своей команды.</p>
+
+        <form action="/projects/" method="post" class="auth-form">
+            <div class="form-group">
+                <label for="name">Название проекта</label>
+                <input
+                    type="text"
+                    id="name"
+                    name="name"
+                    placeholder="Например, Разработка сайта"
+                    maxlength="150"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="description">Описание</label>
+                <textarea
+                    id="description"
+                    name="description"
+                    rows="5"
+                    placeholder="Кратко опишите проект"
+                ></textarea>
+            </div>
+
+            <button type="submit" class="button button-primary button-full">
+                Создать проект
+            </button>
+        </form>
+    </aside>
+</section>
+{% endblock %}

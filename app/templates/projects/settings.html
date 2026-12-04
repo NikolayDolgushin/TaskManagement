@@ -1,0 +1,154 @@
+
+{% extends "base.html" %}
+
+{% block title %}Настройки проекта | Task Management{% endblock %}
+
+{% block content %}
+<div class="project-settings-page">
+
+    <div class="page-header">
+        <a href="/projects/{{ project.id }}" class="back-link">
+            &larr; Вернуться к проекту
+        </a>
+        <h1>Настройки проекта</h1>
+        <p>Управление параметрами проекта и его участниками.</p>
+    </div>
+
+    {% if error %}
+        <div class="alert alert-error">{{ error }}</div>
+    {% endif %}
+
+    {% if success %}
+        <div class="alert alert-success">{{ success }}</div>
+    {% endif %}
+
+    <section class="settings-card">
+        <h2>Основная информация</h2>
+        <p class="settings-description">
+            Изменение названия и описания проекта.
+        </p>
+
+        <form
+            action="/projects/{{ project.id }}/settings/edit"
+            method="post"
+            class="settings-form"
+        >
+            <div class="form-group">
+                <label for="project-name">Название проекта</label>
+                <input
+                    type="text"
+                    id="project-name"
+                    name="name"
+                    value="{{ project.name }}"
+                    maxlength="150"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="project-description">Описание</label>
+                <textarea
+                    id="project-description"
+                    name="description"
+                    rows="5"
+                >{{ project.description or "" }}</textarea>
+            </div>
+
+            <button type="submit" class="button button-primary">
+                Сохранить изменения
+            </button>
+        </form>
+    </section>
+
+    <section class="settings-card">
+        <h2>Участники проекта</h2>
+        <p class="settings-description">
+            Всего участников: {{ members|length }}
+        </p>
+
+        <form
+            action="/projects/{{ project.id }}/settings/members/add"
+            method="post"
+            class="settings-form member-add-form"
+        >
+            <div class="form-group">
+                <label for="member-email">Email пользователя</label>
+                <input
+                    type="email"
+                    id="member-email"
+                    name="email"
+                    placeholder="user@example.com"
+                    required
+                >
+            </div>
+
+            <button type="submit" class="button button-primary">
+                Добавить участника
+            </button>
+        </form>
+
+        <div class="members-list settings-members-list">
+            {% for membership in members %}
+                <article class="member-card">
+                    <div class="member-avatar">
+                        {{ membership.user.first_name[:1]|upper }}
+                    </div>
+
+                    <div class="member-info">
+                        <strong>
+                            {{ membership.user.first_name }}
+                            {{ membership.user.last_name }}
+                        </strong>
+
+                        <span class="member-email">
+                            {{ membership.user.email }}
+                        </span>
+
+                        <span class="member-role">
+                            {% if membership.role.value == "OWNER" %}
+                                Владелец проекта
+                            {% else %}
+                                Участник
+                            {% endif %}
+                        </span>
+                    </div>
+
+                    {% if membership.role.value != "OWNER" %}
+                        <form
+                            action="/projects/{{ project.id }}/settings/members/{{ membership.user_id }}/remove"
+                            method="post"
+                            onsubmit="return confirm('Удалить участника из проекта?')"
+                        >
+                            <button
+                                type="submit"
+                                class="button button-danger"
+                            >
+                                Удалить
+                            </button>
+                        </form>
+                    {% endif %}
+                </article>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="settings-card settings-danger-zone">
+        <h2>Удаление проекта</h2>
+        <p>
+            Удаление проекта приведёт к удалению связанных с ним задач
+            и записей об участниках. Это действие нельзя отменить.
+        </p>
+
+        <form
+            action="/projects/{{ project.id }}/settings/delete"
+            method="post"
+            onsubmit="return confirm('Вы действительно хотите удалить проект? Это действие необратимо.')"
+        >
+            <button type="submit" class="button button-danger">
+                Удалить проект
+            </button>
+        </form>
+    </section>
+
+</div>
+{% endblock %}

@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}Мой профиль | Task Management{% endblock %}
+
+{% block content %}
+<div class="profile-page">
+
+    <div class="page-header">
+        <h1>Мой профиль</h1>
+        <p>Управление личными данными и безопасностью аккаунта.</p>
+    </div>
+
+    {% if error %}
+        <div class="alert alert-error">{{ error }}</div>
+    {% endif %}
+
+    {% if success %}
+        <div class="alert alert-success">{{ success }}</div>
+    {% endif %}
+
+    <section class="settings-card">
+        <h2>Информация об аккаунте</h2>
+
+        <div class="profile-info">
+            <div class="form-group">
+                <label>Email</label>
+                <input
+                    type="email"
+                    value="{{ current_user.email }}"
+                    disabled
+                >
+                <small>Email пока нельзя изменить.</small>
+            </div>
+
+            <div class="form-group">
+                <label>Роль</label>
+                <input
+                    type="text"
+                    value="{% if current_user.role.value == 'ADMIN' %}Администратор{% else %}Пользователь{% endif %}"
+                    disabled
+                >
+            </div>
+
+            <div class="form-group">
+                <label>Дата регистрации</label>
+                <input
+                    type="text"
+                    value="{{ current_user.created_at.strftime('%d.%m.%Y') }}"
+                    disabled
+                >
+            </div>
+
+            <div class="form-group">
+                <label>Статус аккаунта</label>
+                <input
+                    type="text"
+                    value="{% if current_user.is_active %}Активен{% else %}Заблокирован{% endif %}"
+                    disabled
+                >
+            </div>
+        </div>
+    </section>
+
+    <section class="settings-card">
+        <h2>Личные данные</h2>
+        <p class="settings-description">
+            Изменение имени и фамилии, отображаемых в системе.
+        </p>
+
+        <form
+            action="/profile/edit"
+            method="post"
+            class="settings-form"
+        >
+            <div class="form-group">
+                <label for="first-name">Имя</label>
+                <input
+                    type="text"
+                    id="first-name"
+                    name="first_name"
+                    value="{{ current_user.first_name }}"
+                    maxlength="100"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="last-name">Фамилия</label>
+                <input
+                    type="text"
+                    id="last-name"
+                    name="last_name"
+                    value="{{ current_user.last_name }}"
+                    maxlength="100"
+                    required
+                >
+            </div>
+
+            <button type="submit" class="button button-primary">
+                Сохранить изменения
+            </button>
+        </form>
+    </section>
+
+    <section class="settings-card">
+        <h2>Безопасность</h2>
+        <p class="settings-description">
+            Для изменения пароля необходимо подтвердить текущий пароль.
+        </p>
+
+        <form
+            action="/profile/password"
+            method="post"
+            class="settings-form"
+        >
+            <div class="form-group">
+                <label for="current-password">Текущий пароль</label>
+                <input
+                    type="password"
+                    id="current-password"
+                    name="current_password"
+                    autocomplete="current-password"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="new-password">Новый пароль</label>
+                <input
+                    type="password"
+                    id="new-password"
+                    name="new_password"
+                    minlength="8"
+                    maxlength="128"
+                    autocomplete="new-password"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="confirm-password">Подтверждение нового пароля</label>
+                <input
+                    type="password"
+                    id="confirm-password"
+                    name="confirm_password"
+                    minlength="8"
+                    maxlength="128"
+                    autocomplete="new-password"
+                    required
+                >
+            </div>
+
+            <button type="submit" class="button button-primary">
+                Изменить пароль
+            </button>
+        </form>
+    </section>
+
+</div>
+{% endblock %}

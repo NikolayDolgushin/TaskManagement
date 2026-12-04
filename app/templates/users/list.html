@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}Пользователи | Task Management{% endblock %}
+
+{% block content %}
+<div class="users-page">
+
+    <div class="page-header">
+        <h1>Пользователи</h1>
+        <p>Управление зарегистрированными пользователями системы.</p>
+    </div>
+
+    <section class="settings-card">
+        <div class="users-summary">
+            <strong>Всего пользователей: {{ total }}</strong>
+        </div>
+
+        <form action="/users" method="get" class="users-filter-form">
+
+            <div class="form-group">
+                <label for="search">Поиск</label>
+                <input
+                    type="text"
+                    id="search"
+                    name="search"
+                    value="{{ search }}"
+                    placeholder="Имя, фамилия или email"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="role">Роль</label>
+                <select id="role" name="role">
+                    <option value="">Все роли</option>
+                    <option value="USER" {% if selected_role == "USER" %}selected{% endif %}>
+                        Пользователь
+                    </option>
+                    <option value="ADMIN" {% if selected_role == "ADMIN" %}selected{% endif %}>
+                        Администратор
+                    </option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="is_active">Статус</label>
+                <select id="is_active" name="is_active">
+                    <option value="">Все статусы</option>
+                    <option value="true" {% if selected_status == "true" %}selected{% endif %}>
+                        Активен
+                    </option>
+                    <option value="false" {% if selected_status == "false" %}selected{% endif %}>
+                        Заблокирован
+                    </option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="sort_by">Сортировка</label>
+                <select id="sort_by" name="sort_by">
+                    <option value="created_at" {% if sort_by == "created_at" %}selected{% endif %}>
+                        Дата регистрации
+                    </option>
+                    <option value="first_name" {% if sort_by == "first_name" %}selected{% endif %}>
+                        Имя
+                    </option>
+                    <option value="last_name" {% if sort_by == "last_name" %}selected{% endif %}>
+                        Фамилия
+                    </option>
+                    <option value="email" {% if sort_by == "email" %}selected{% endif %}>
+                        Email
+                    </option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="sort_order">Порядок</label>
+                <select id="sort_order" name="sort_order">
+                    <option value="desc" {% if sort_order == "desc" %}selected{% endif %}>
+                        По убыванию
+                    </option>
+                    <option value="asc" {% if sort_order == "asc" %}selected{% endif %}>
+                        По возрастанию
+                    </option>
+                </select>
+            </div>
+
+            <div class="users-filter-actions">
+                <button type="submit" class="button button-primary">
+                    Применить
+                </button>
+                <a href="/users" class="button button-secondary">
+                    Сбросить
+                </a>
+            </div>
+
+        </form>
+    </section>
+
+    <section class="settings-card">
+        <h2>Список пользователей</h2>
+
+        {% if users %}
+            <div class="users-list">
+                {% for user in users %}
+                    <a href="/users/{{ user.id }}" class="user-list-card">
+
+                        <div class="member-avatar">
+                            {{ (user.first_name or user.email)[:1]|upper }}
+                        </div>
+
+                        <div class="member-info">
+                            <strong>{{ user.first_name }} {{ user.last_name }}</strong>
+                            <span class="member-email">{{ user.email }}</span>
+                            <span class="member-role">
+                                {% if user.role.value == "ADMIN" %}
+                                    Администратор
+                                {% else %}
+                                    Пользователь
+                                {% endif %}
+                            </span>
+                        </div>
+
+                        <div class="user-list-meta">
+                            <span class="{% if user.is_active %}user-status-active{% else %}user-status-inactive{% endif %}">
+                                {% if user.is_active %}
+                                    Активен
+                                {% else %}
+                                    Заблокирован
+                                {% endif %}
+                            </span>
+                            <span class="user-created-at">
+                                {{ user.created_at.strftime("%d.%m.%Y") }}
+                            </span>
+                        </div>
+
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <h3>Пользователи не найдены</h3>
+                <p>Попробуйте изменить параметры поиска или фильтрации.</p>
+            </div>
+        {% endif %}
+
+        {% if pages > 1 %}
+            <div class="users-pagination">
+                {% if prev_url %}
+                    <a href="{{ prev_url }}" class="button button-secondary">
+                        Назад
+                    </a>
+                {% endif %}
+
+                <span>Страница {{ page }} из {{ pages }}</span>
+
+                {% if next_url %}
+                    <a href="{{ next_url }}" class="button button-secondary">
+                        Далее
+                    </a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </section>
+
+</div>
+{% endblock %}

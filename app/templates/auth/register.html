@@ -1,0 +1,82 @@
+
+{% extends "base.html" %}
+
+{% block title %}Регистрация | Task Management{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-card">
+        <h1>Создание аккаунта</h1>
+        <p class="auth-description">
+            Зарегистрируйтесь, чтобы начать управлять проектами.
+        </p>
+
+        {% if error %}
+            <div class="alert alert-error">{{ error }}</div>
+        {% endif %}
+
+        <form action="/auth/register" method="post" class="auth-form">
+            <div class="form-group">
+                <label for="first_name">Имя</label>
+                <input
+                    type="text"
+                    id="first_name"
+                    name="first_name"
+                    placeholder="Ваше имя"
+                    autocomplete="given-name"
+                    maxlength="100"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="last_name">Фамилия</label>
+                <input
+                    type="text"
+                    id="last_name"
+                    name="last_name"
+                    placeholder="Ваша фамилия"
+                    autocomplete="family-name"
+                    maxlength="100"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="example@mail.com"
+                    autocomplete="email"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="password">Пароль</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Минимум 8 символов"
+                    autocomplete="new-password"
+                    minlength="8"
+                    maxlength="128"
+                    required
+                >
+            </div>
+
+            <button type="submit" class="button button-primary button-full">
+                Зарегистрироваться
+            </button>
+        </form>
+
+        <p class="auth-footer">
+            Уже есть аккаунт?
+            <a href="/auth/login">Войти</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

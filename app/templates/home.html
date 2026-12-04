@@ -1,0 +1,34 @@
+
+{% extends "base.html" %}
+
+{% block title %}Главная | Task Management{% endblock %}
+
+{% block content %}
+<section class="hero">
+    {% if current_user %}
+        <h1>Добро пожаловать, {{ current_user.first_name }}!</h1>
+
+        <p>
+            Вы успешно вошли в систему.
+            Теперь можно перейти к управлению проектами и задачами.
+        </p>
+    {% else %}
+        <h1>Управление проектами и задачами</h1>
+
+        <p>
+            Единое пространство для организации работы,
+            управления проектами и отслеживания результатов.
+        </p>
+
+        <div class="hero-actions">
+            <a href="/auth/login" class="button button-primary">
+                Войти
+            </a>
+
+            <a href="/auth/register" class="button button-secondary">
+                Создать аккаунт
+            </a>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
